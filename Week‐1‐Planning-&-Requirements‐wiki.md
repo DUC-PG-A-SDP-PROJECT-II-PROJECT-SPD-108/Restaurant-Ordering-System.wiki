@@ -164,8 +164,8 @@ graph TD
         ORM[Data Access Layer / SQLite Handler]
     end
 
-    subgraph Data Tier [Database]
-        DB[(SQLite Database - restaurant.db)]
+    subgraph Data Tier ["Database Tier"]
+        DB[("SQLite Database - restaurant.db")]
     end
 
     UI_Customer -->|HTTP / JSON| Router
