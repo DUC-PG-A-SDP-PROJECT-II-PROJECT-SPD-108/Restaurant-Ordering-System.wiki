@@ -175,13 +175,20 @@ CREATE TABLE IF NOT EXISTS menu_items (
     FOREIGN KEY (categoryId) REFERENCES categories(id) ON DELETE RESTRICT
 );
 
--- 4. Table Orders
+-- 4. Table Orders (Supports both Dine-in & Online Delivery)
 CREATE TABLE IF NOT EXISTS orders (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
-    tableNumber INTEGER NOT NULL,
+    orderType TEXT CHECK(orderType IN ('dine_in', 'delivery', 'takeaway')) NOT NULL DEFAULT 'dine_in',
+    tableNumber INTEGER,                                  -- Required if orderType = 'dine_in'
+    customerName TEXT,                                    -- Required if orderType in ('delivery', 'takeaway')
+    customerPhone TEXT,                                   -- Required if orderType in ('delivery', 'takeaway')
+    deliveryAddress TEXT,                                 -- Required if orderType = 'delivery'
+    deliveryFee REAL NOT NULL DEFAULT 0.0,
     customerNotes TEXT,
     totalAmount REAL NOT NULL DEFAULT 0.0,
-    status TEXT CHECK(status IN ('pending', 'preparing', 'ready', 'completed', 'cancelled')) NOT NULL DEFAULT 'pending',
+    paymentMethod TEXT CHECK(paymentMethod IN ('cash', 'khqr', 'cod')) NOT NULL DEFAULT 'cash',
+    paymentStatus TEXT CHECK(paymentStatus IN ('unpaid', 'paid')) NOT NULL DEFAULT 'unpaid',
+    status TEXT CHECK(status IN ('pending', 'preparing', 'ready', 'delivered', 'completed', 'cancelled')) NOT NULL DEFAULT 'pending',
     createdAt DATETIME DEFAULT CURRENT_TIMESTAMP,
     updatedAt DATETIME DEFAULT CURRENT_TIMESTAMP
 );
@@ -310,232 +317,101 @@ graph TB
 
 ---
 
-## 5. Professional Project Directory Structure (Enterprise-Grade Modular Architecture)
+## 5. Project Directory Structure (Clean, Simple & Fit for University Project)
 
-គម្រោងត្រូវបានរៀបចំឡើងតាមស្តង់ដារ **Professional Layered & Feature-Driven Architecture** ដែលអនុវត្តតាមគោលការណ៍ **Separation of Concerns (SoC)**, **Single Responsibility Principle (SRP)** និង **DRY (Don't Repeat Yourself)** ដើម្បីធានាបាននូវ Maintainability, Scalability, និង Testability ក្នុងកម្រិតឧស្សាហកម្ម៖
+រចនាសម្ព័ន្ធ Folder នៃគម្រោងត្រូវបានរៀបចំឡើងយ៉ាងស្អាត មានរបៀបរៀបរយតាមស្តង់ដារ **Clean MVC & Component-Based Pattern** ដែល **សាមញ្ញ ងាយយល់ និងស័ក្តិសមបំផុតសម្រាប់គម្រោងថ្នាក់សាកលវិទ្យាល័យ (University Project)**។ រចនាសម្ព័ន្ធនេះជួយឱ្យនិស្សិតងាយស្រួលពន្យល់ការពារគម្រោង (Presentation & Code Defense) ចំពោះមុខសាស្ត្រាចារ្យ និងគណៈកម្មការវាយតម្លៃ ដោយសារឯកសារនីមួយៗមានតួនាទីតែមួយច្បាស់លាស់ (Single Responsibility) ដោយគ្មានភាពស្មុគស្មាញជ្រុល (No Over-engineering)។
 
-### 5.1 Comprehensive Monorepo File Tree
+### 5.1 Simple & Clear File Tree
 
 ```
 restaurant-ordering-system/
 │
-├── 📁 .github/                              # CI/CD Workflows & Issue Templates
-│   └── workflows/
-│       └── node-ci.yml                      # Automated linting & build pipeline
+├── 📁 backend/                             # ផ្នែក Backend API (Node.js & Express.js)
+│   ├── 📁 database/                        # គ្រប់គ្រង Database & ទិន្នន័យគំរូ
+│   │   ├── db.js                           # ភ្ជាប់ SQLite Database (better-sqlite3)
+│   │   ├── schema.sql                      # SQL Table Definitions (DDL)
+│   │   ├── seed.js                         # បញ្ចូលទិន្នន័យគំរូដំបូង (Admin, Categories, Menu)
+│   │   └── restaurant.db                   # ឯកសារ Database (បង្កើតឡើងដោយស្វ័យប្រវត្តិ)
+│   │
+│   ├── 📁 src/                             # កូដប្រភព Backend
+│   │   ├── 📁 controllers/                 # Business Logic សម្រាប់ទទួល និងឆ្លើយតប API
+│   │   │   ├── authController.js           # គ្រប់គ្រង Login & JWT Token
+│   │   │   ├── menuController.js           # បង្កើត កែប្រែ លុប និងទាញយកបញ្ជីម្ហូប
+│   │   │   ├── orderController.js          # បង្កើត Order & ប្តូរស្ថានភាពម្ហូប
+│   │   │   └── statsController.js          # គណនាប្រាក់ចំណូល និងចំនួន Order សរុប
+│   │   │
+│   │   ├── 📁 middlewares/                 # កូដការពារ និងត្រួតពិនិត្យសិទ្ធិ
+│   │   │   └── authMiddleware.js           # ផ្ទៀងផ្ទាត់ JWT Token មុនឱ្យចូល Admin/Kitchen
+│   │   │
+│   │   ├── 📁 routes/                      # កំណត់ URL Endpoints នៃប្រព័ន្ធ
+│   │   │   ├── authRoutes.js               # /api/auth (Login)
+│   │   │   ├── menuRoutes.js               # /api/menu & /api/categories
+│   │   │   ├── orderRoutes.js              # /api/orders
+│   │   │   └── statsRoutes.js              # /api/stats (Summary report)
+│   │   │
+│   │   └── server.js                       # ចំណុចចាប់ផ្តើមនៃ Server (Port, CORS, Express setup)
+│   │
+│   ├── .env.example                        # គំរូកំណត់ PORT និង JWT_SECRET
+│   └── package.json                        # បញ្ជីបណ្ណាល័យ Backend (express, cors, better-sqlite3...)
 │
-├── 📁 backend/                              # Node.js + Express.js REST API Server
-│   ├── 📁 data/                             # Persistent Storage & Backups
-│   │   ├── restaurant.db                    # SQLite Database File
-│   │   └── restaurant.db-journal            # Write-Ahead Log (WAL)
+├── 📁 frontend/                            # ផ្នែក Frontend UI (React.js + Tailwind CSS)
+│   ├── 📁 public/                          # រូបភាព និង Static Files
+│   │   └── favicon.ico
 │   │
-│   ├── 📁 database/                         # Database Migration & Seeding Engine
-│   │   ├── 📁 migrations/                   # DDL Migration Scripts
-│   │   │   ├── 001_initial_schema.sql       # Baseline tables creation
-│   │   │   └── 002_add_indexes.sql          # Performance optimization indexes
-│   │   ├── 📁 seeders/                      # Pre-populated Demo/Production Data
-│   │   │   ├── categorySeeder.js            # Appetizers, Mains, Drinks, Desserts
-│   │   │   ├── menuItemSeeder.js            # Sample dishes with realistic prices & images
-│   │   │   └── userSeeder.js                # Default Admin & Kitchen Staff credentials
-│   │   └── migrate.js                       # Migration runner CLI script
+│   ├── 📁 src/                             # កូដប្រភព Frontend React
+│   │   ├── 📁 components/                  # Reusable UI Components
+│   │   │   ├── Navbar.jsx                  # របារខាងលើ បង្ហាញ Logo, លេខតុ និងកន្ត្រក
+│   │   │   ├── TableSelector.jsx           # Modal សម្រាប់ភ្ញៀវរើសលេខតុ (Table 1-10)
+│   │   │   ├── DishCard.jsx                # កាតបង្ហាញរូបម្ហូប តម្លៃ និងប៊ូតុង + Add
+│   │   │   ├── CartModal.jsx               # ផ្ទាំងកន្ត្រកម្ហូប ពិនិត្យតម្លៃ និងចុច Confirm Order
+│   │   │   ├── OrderCard.jsx               # កាតបង្ហាញ Order សម្រាប់ចុងភៅ និង Status Tracker
+│   │   │   └── DishFormModal.jsx           # Form បន្ថែម/កែប្រែមុខម្ហូបសម្រាប់ Admin
+│   │   │
+│   │   ├── 📁 context/                     # Global State Management
+│   │   │   ├── CartContext.jsx             # គ្រប់គ្រងទំនិញក្នុងកន្ត្រក និងលេខតុ
+│   │   │   └── AuthContext.jsx             # គ្រប់គ្រងការ Login របស់បុគ្គលិក (Token)
+│   │   │
+│   │   ├── 📁 pages/                       # អេក្រង់សំខាន់ៗនៃកម្មវិធី (Screens)
+│   │   │   ├── CustomerMenu.jsx            # ទំព័រដើមសម្រាប់ភ្ញៀវមើលម្ហូប និងកម្ម៉ង់
+│   │   │   ├── TrackOrder.jsx              # ទំព័រតាមដានស្ថានភាព Order
+│   │   │   ├── KitchenDashboard.jsx        # ផ្ទាំងផ្ទះបាយទទួល Order និងប្តូរ Status
+│   │   │   ├── AdminMenu.jsx               # ផ្ទាំង Admin គ្រប់គ្រងបញ្ជីមុខម្ហូប (CRUD)
+│   │   │   └── Login.jsx                   # ទំព័រ Login សម្រាប់ Staff & Admin
+│   │   │
+│   │   ├── 📁 services/                    # មុខងារទាក់ទង Backend API
+│   │   │   └── api.js                      # Axios/Fetch Functions សម្រាប់ហៅ API
+│   │   │
+│   │   ├── App.jsx                         # Main Routing (React Router)
+│   │   ├── main.jsx                        # React Root Rendering
+│   │   └── index.css                       # Tailwind CSS Directives
 │   │
-│   ├── 📁 src/                              # Application Source Code
-│   │   ├── 📁 config/                       # Centralized Configurations
-│   │   │   ├── env.config.js                # Validated Environment Variables (dotenv)
-│   │   │   ├── database.js                  # better-sqlite3 singleton connection & PRAGMAs
-│   │   │   └── constants.js                 # HTTP status codes, Order status enums, Roles
-│   │   │
-│   │   ├── 📁 middlewares/                  # Express Custom Middlewares
-│   │   │   ├── auth.middleware.js           # JWT Bearer Token verification
-│   │   │   ├── role.middleware.js           # Role-Based Access Control (RBAC: Admin vs Kitchen)
-│   │   │   ├── validate.middleware.js       # Request Body validation runner
-│   │   │   ├── error.middleware.js          # Centralized Global Error Handler (formats JSON error)
-│   │   │   └── logger.middleware.js         # HTTP Request logging & execution time
-│   │   │
-│   │   ├── 📁 validations/                  # Input Validation Schemas
-│   │   │   ├── auth.validation.js           # Login payload rules
-│   │   │   ├── menu.validation.js           # Item creation/update rules (price > 0, etc.)
-│   │   │   └── order.validation.js          # Order items structure & table number validation
-│   │   │
-│   │   ├── 📁 controllers/                  # HTTP Request Handlers (Parses request, calls service)
-│   │   │   ├── auth.controller.js           # Handle staff login & token issuing
-│   │   │   ├── category.controller.js       # Handle category listing & CRUD
-│   │   │   ├── menu.controller.js           # Handle menu catalog & stock toggle
-│   │   │   ├── order.controller.js          # Handle order placement, status change & retrieval
-│   │   │   └── stats.controller.js          # Handle sales analytics & dashboard metrics
-│   │   │
-│   │   ├── 📁 services/                     # Business Logic Layer (Pure domain logic)
-│   │   │   ├── auth.service.js              # Password hashing & JWT signing logic
-│   │   │   ├── menu.service.js              # Menu query filters, pagination & availability logic
-│   │   │   ├── order.service.js             # Order transaction logic (Order + OrderItems atomic commit)
-│   │   │   └── stats.service.js             # Aggregations: revenue calculation & sales charts
-│   │   │
-│   │   ├── 📁 repositories/                 # Data Access Layer (SQL Prepared Statements)
-│   │   │   ├── user.repository.js           # Users table direct SQL queries
-│   │   │   ├── menu.repository.js           # Menu items & categories direct SQL queries
-│   │   │   └── order.repository.js          # Orders & order_items transactional SQL queries
-│   │   │
-│   │   ├── 📁 routes/                       # Express Route Definitions
-│   │   │   ├── 📁 api/
-│   │   │   │   └── 📁 v1/                   # REST API Version 1
-│   │   │   │       ├── auth.routes.js       # /api/v1/auth
-│   │   │   │       ├── menu.routes.js       # /api/v1/menu
-│   │   │   │       ├── order.routes.js      # /api/v1/orders
-│   │   │   │       └── stats.routes.js      # /api/v1/stats
-│   │   │   └── index.js                     # Root router aggregator
-│   │   │
-│   │   ├── 📁 utils/                        # Shared Utilities & Helpers
-│   │   │   ├── apiError.js                  # Custom Operational Error class (HTTP status, message)
-│   │   │   ├── apiResponse.js               # Standardized JSON response envelope
-│   │   │   └── asyncHandler.js              # Async controller wrapper (eliminates try/catch boilerplate)
-│   │   │
-│   │   ├── app.js                           # Express application factory & middleware setup
-│   │   └── server.js                        # HTTP server bootstrap & graceful shutdown handler
-│   │
-│   ├── 📁 tests/                            # Automated Tests
-│   │   ├── 📁 integration/                  # API endpoint integration tests
-│   │   │   ├── auth.test.js
-│   │   │   └── order.test.js
-│   │   └── 📁 unit/                         # Services unit tests
-│   │       └── orderService.test.js
-│   │
-│   ├── .env.example                         # Template for environment variables (PORT, JWT_SECRET...)
-│   ├── .gitignore                           # Backend ignore rules (node_modules, *.db, *.log)
-│   └── package.json                         # Dependencies (express, better-sqlite3, bcryptjs, jsonwebtoken, cors)
+│   ├── index.html                          # HTML Document Template
+│   ├── tailwind.config.js                  # កំណត់ Theme ពណ៌ និង Font Tailwind
+│   ├── vite.config.js                      # កំណត់ការ Build របស់ Vite
+│   └── package.json                        # បញ្ជីបណ្ណាល័យ Frontend (react, lucide-react...)
 │
-├── 📁 frontend/                             # React.js SPA (Vite + Tailwind CSS)
-│   ├── 📁 public/                           # Static assets served as-is
-│   │   ├── favicon.ico
-│   │   └── 📁 images/                       # Sample high-res dish photos
-│   │       ├── amok.jpg
-│   │       ├── lok-lak.jpg
-│   │       └── iced-latte.jpg
-│   │
-│   ├── 📁 src/                              # React Client Source Code
-│   │   ├── 📁 assets/                       # Imported styles, svgs, and fonts
-│   │   │   └── logo.svg
-│   │   │
-│   │   ├── 📁 api/                          # Centralized HTTP Client
-│   │   │   ├── axiosClient.js               # Axios instance with BaseURL & Bearer interceptors
-│   │   │   ├── authApi.js                   # Auth endpoints calls
-│   │   │   ├── menuApi.js                   # Menu & category API calls
-│   │   │   └── orderApi.js                  # Order creation & status update calls
-│   │   │
-│   │   ├── 📁 components/                   # Reusable UI Component Library
-│   │   │   ├── 📁 ui/                       # Primitive / Atomic Design Components
-│   │   │   │   ├── Button.jsx               # Variants: primary, secondary, danger, outline
-│   │   │   │   ├── Badge.jsx                # Status badges (pending, preparing, ready...)
-│   │   │   │   ├── Input.jsx                # Styled text inputs & search bars
-│   │   │   │   ├── Modal.jsx                # Accessible modal overlay dialog
-│   │   │   │   ├── Spinner.jsx              # Loading spinner animation
-│   │   │   │   └── EmptyState.jsx           # Displayed when cart or order list is empty
-│   │   │   │
-│   │   │   ├── 📁 layout/                   # Layout wrappers
-│   │   │   │   ├── CustomerNavbar.jsx       # Branding, Table indicator & Cart trigger button
-│   │   │   │   ├── AdminNavbar.jsx          # Admin top bar with user profile & logout
-│   │   │   │   ├── AdminSidebar.jsx         # Navigation for Orders, Menu CRUD, Analytics
-│   │   │   │   └── Footer.jsx               # Footer credits & system status
-│   │   │   │
-│   │   │   └── 📁 feedback/                 # Feedback & Alert widgets
-│   │   │       ├── ToastNotification.jsx    # Pop-up alerts (success, error, warning)
-│   │   │       └── ConfirmDialog.jsx        # Confirmation modal (Cancel order, delete dish)
-│   │   │
-│   │   ├── 📁 features/                     # Feature-Driven Modular Folders
-│   │   │   ├── 📁 customer/                 # Customer Ordering Domain
-│   │   │   │   ├── 📁 components/
-│   │   │   │   │   ├── TableSelectorModal.jsx   # Select table # (1-20)
-│   │   │   │   │   ├── CategoryPills.jsx        # Horizontal category filter list
-│   │   │   │   │   ├── DishCard.jsx             # Dish item card with price & add button
-│   │   │   │   │   ├── DishDetailModal.jsx      # Dish modal for notes & quantity selection
-│   │   │   │   │   ├── CartDrawer.jsx           # Slide-over cart review & checkout
-│   │   │   │   │   └── OrderTrackerCard.jsx     # Live progress bar & status tracker
-│   │   │   │   └── CustomerMenuPage.jsx     # Main customer ordering screen
-│   │   │   │
-│   │   │   ├── 📁 kitchen/                  # Kitchen Display System (KDS) Domain
-│   │   │   │   ├── 📁 components/
-│   │   │   │   │   ├── OrderTicketCard.jsx      # Ticket with timer, items, notes & action buttons
-│   │   │   │   │   └── KanbanColumn.jsx         # Status column (Pending, Preparing, Ready)
-│   │   │   │   └── KitchenBoardPage.jsx     # Full-screen Kanban kitchen display
-│   │   │   │
-│   │   │   ├── 📁 admin/                    # Store Management Domain
-│   │   │   │   ├── 📁 components/
-│   │   │   │   │   ├── MenuTable.jsx            # Data table of all dishes with search & pagination
-│   │   │   │   │   ├── DishFormModal.jsx        # Add / Edit dish form (name, price, category, photo)
-│   │   │   │   │   ├── AvailabilityToggle.jsx   # One-click instant stock toggle switch
-│   │   │   │   │   └── MetricsGrid.jsx          # KPI Cards (Today's Revenue, Total Orders)
-│   │   │   │   ├── MenuManagementPage.jsx   # Admin menu CRUD page
-│   │   │   │   └── DashboardPage.jsx        # Analytics overview page
-│   │   │   │
-│   │   │   └── 📁 auth/                     # Authentication Domain
-│   │   │       └── LoginPage.jsx            # Staff & Manager login portal
-│   │   │
-│   │   ├── 📁 context/                      # React Context Global State
-│   │   │   ├── CartContext.jsx              # Cart items, tableNumber, total calculation, notes
-│   │   │   ├── AuthContext.jsx              # Current user token, role & logout function
-│   │   │   └── ToastContext.jsx             # Global toast notification provider
-│   │   │
-│   │   ├── 📁 hooks/                        # Custom React Hooks
-│   │   │   ├── useMenu.js                   # Fetching & filtering menu items with cache
-│   │   │   ├── useOrders.js                 # Polling / fetching active orders for kitchen
-│   │   │   ├── useLocalStorage.js           # Sync table selection & cart to localStorage
-│   │   │   └── useDebounce.js               # Debounce hook for real-time dish search
-│   │   │
-│   │   ├── 📁 routes/                       # Client-side Routing (React Router v6)
-│   │   │   ├── AppRoutes.jsx                # Route definitions & switches
-│   │   │   └── ProtectedRoute.jsx           # Guard protecting Admin & Kitchen routes
-│   │   │
-│   │   ├── 📁 utils/                        # Formatting & Helper Functions
-│   │   │   ├── formatCurrency.js            # Format numbers to USD currency ($0.00)
-│   │   │   ├── formatDate.js                # Format timestamps (e.g. "5 mins ago")
-│   │   │   └── statusStyles.js              # Dynamic color classes based on order status
-│   │   │
-│   │   ├── App.jsx                          # Main App Shell & Providers injection
-│   │   ├── index.css                        # Tailwind CSS directives & custom scrollbars
-│   │   └── main.jsx                         # React DOM root entry
-│   │
-│   ├── .env.example                         # Frontend envs (VITE_API_BASE_URL=http://localhost:5000/api/v1)
-│   ├── .gitignore                           # Frontend ignore rules (node_modules, dist)
-│   ├── index.html                           # HTML5 template
-│   ├── postcss.config.js                    # PostCSS configuration
-│   ├── tailwind.config.js                   # Custom theme colors, fonts & plugins
-│   ├── vite.config.js                       # Vite configuration & proxy settings
-│   └── package.json                         # Dependencies (react, react-router-dom, lucide-react, axios)
-│
-├── 📁 docs/                                 # Project Documentation & Architecture Artifacts
-│   ├── API_DOCUMENTATION.md                 # Full OpenAPI / Postman collection guide
-│   ├── DATABASE_SCHEMA.md                   # Data dictionary & indexing strategy
-│   └── DEPLOYMENT_GUIDE.md                  # Instructions for production build & hosting
-│
-├── 📁 scripts/                              # Developer Automation Scripts
-│   ├── setup.bat                            # Windows one-click install dependencies
-│   └── start-dev.bat                        # Windows one-click run backend & frontend simultaneously
-│
-├── .editorconfig                            # Consistent indentation & line endings across IDEs
-├── .gitignore                               # Root gitignore rules
-├── package.json                             # Root package runner (runs frontend & backend concurrently)
-├── week-1-wiki.md                           # Week 1: Planning & Requirements Specification
-├── week-2-wiki.md                           # Week 2: UI/UX, ERD & Technical Architecture
-└── README.md                                # Executive summary & Quickstart guide
+├── week-1-wiki.md                          # ឯកសារផែនការ Week 1: Requirements & SRS
+├── week-2-wiki.md                          # ឯកសារ Week 2: UI/UX, ERD & Architecture
+├── README.md                               # ឯកសារណែនាំពីរបៀប Run គម្រោង
+└── run.bat                                 # Script ចុចតែមួយដងដំណើរការទាំង Frontend និង Backend
 ```
 
 ---
 
-### 5.2 គោលការណ៍ស្ថាបត្យកម្មដែលបានអនុវត្ត (Key Architectural Patterns Applied)
+### 5.2 ហេតុអ្វីបានជារចនាសម្ព័ន្ធនេះស័ក្តិសមបំផុតសម្រាប់ University Project?
 
-1. **Layered 3-Tier Architecture (Backend):**
-   - **Controller Layer:** ទទួល Request ពី Client ត្រួតពិនិត្យ Input និងបញ្ជូនបន្ត (គ្មាន Business Logic នៅទីនេះ)។
-   - **Service Layer:** ជាបេះដូងនៃ Business Logic (គណនាតម្លៃ, បញ្ចូលទិន្នន័យជា Transaction ដោយមិនឱ្យមានទិន្នន័យខូចខាត)។
-   - **Repository / DAL:** សរសេរសំណួរ SQL Direct Query ទៅកាន់ Database ដោយប្រើ Prepared Statements ការពារ **SQL Injection 100%**។
+1. **ភាពច្បាស់លាស់ និងងាយស្រួលការពារ (Easy to Defend in Presentation):**
+   - ពេលសាស្ត្រាចារ្យសួរថា *"តើកូដផ្នែក Login នៅឯណា?"* និស្សិតអាចចង្អុលបង្ហាញភ្លាមៗទៅ `authController.js` (Backend) និង `Login.jsx` (Frontend)។
+   - ពេលសួរថា *"តើការគណនាកន្ត្រកម្ហូបនៅឯណា?"* អាចឆ្លើយបានយ៉ាងរហ័សថាស្ថិតនៅ `CartContext.jsx`។
 
-2. **Feature-Driven Modular Structure (Frontend):**
-   - បំបែកមុខងារទៅតាម Domain ច្បាស់លាស់ (`features/customer`, `features/kitchen`, `features/admin`, `features/auth`)។
-   - វិធីសាស្ត្រនេះជួយឱ្យកូដមានភាពស្អាត ងាយស្រួលស្វែងរក និងមិនប៉ះពាល់គ្នាពេលក្រុមការងារច្រើននាក់សរសេររួមគ្នា។
+2. **ស្តង់ដារ MVC & Component Architecture ត្រឹមត្រូវ 100%:**
+   - គោរពតាមអ្វីដែលបានបង្រៀននៅក្នុងសាកលវិទ្យាល័យ (Routes ➔ Controllers ➔ Database) ដោយមិនចាំបាច់មាន Layer ស្មុគស្មាញហួសហេតុដែលពិបាក Debug។
 
-3. **Standardized Response Envelope & Global Error Handling:**
-   - រាល់ API Response ទាំងអស់ឆ្លើយតបជាទម្រង់ស្តង់ដារតែមួយ `{ success: true, data: ..., message: ... }`។
-   - រាល់កំហុស (Errors) ត្រូវបានចាប់ដោយ `errorHandler` Middleware ដោយមិនបណ្តាលឱ្យ Server រលត់ (Crash) ឡើយ។
+3. **Zero-Configuration & Easy Demonstration:**
+   - ប្រើប្រាស់ SQLite ដែលឯកសារ Database (`restaurant.db`) នៅក្នុង Folder ស្រាប់ ធ្វើឱ្យងាយស្រួល Copy ដាក់ Flash Drive ឬផ្ញើ Zip File ឱ្យគ្រូវាយតម្លៃ ដោយគ្រូអាច Run បានភ្លាមៗដោយមិនបាច់ដំឡើង MySQL ឬ MongoDB Server ឡើយ។
 
-4. **API Versioning (`/api/v1/...`):**
-   - ការដាក់ Versioning ធានាថាការកែលម្អប្រព័ន្ធនាពេលអនាគត (e.g., Mobile App Native) មិនប៉ះពាល់ដល់ Client ចាស់ៗ។
+4. **One-Click Run (`run.bat`):**
+   - មាន Script ងាយស្រួលចុច Run តែម្តង ដំណើរការទាំង Server និង Client ក្នុងពេលតែមួយ ស័ក្តិសមបំផុតសម្រាប់ការ Demo ផ្ទាល់ក្នុងថ្នាក់។
 
 ---
 
