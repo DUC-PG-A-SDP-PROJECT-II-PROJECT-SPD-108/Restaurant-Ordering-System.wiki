@@ -221,60 +221,60 @@ CREATE INDEX IF NOT EXISTS idx_order_items_orderId ON order_items(orderId);
 
 ```mermaid
 graph TB
-    subgraph Client [Frontend: React 18 + Tailwind CSS]
+    subgraph Client ["Frontend: React 18 + Tailwind CSS"]
         direction TB
-        App[App Root / Router]
-        CustomerApp[Customer Portal]
-        KitchenApp[Kitchen Display KDS]
-        AdminApp[Admin Management Portal]
+        App["App Root / Router"]
+        CustomerApp["Customer Portal"]
+        KitchenApp["Kitchen Display KDS"]
+        AdminApp["Admin Management Portal"]
 
-        subgraph CustomerComponents [Customer Components]
-            Header[Header & TableSelector]
-            CategoryFilter[Category Nav Pills]
-            MenuGrid[Dish Cards Grid]
-            CartModal[Slide-over Cart]
-            OrderStatus[Live Order Tracker]
+        subgraph CustomerComponents ["Customer Components"]
+            Header["Header & TableSelector"]
+            CategoryFilter["Category Nav Pills"]
+            MenuGrid["Dish Cards Grid"]
+            CartModal["Slide-over Cart"]
+            OrderStatus["Live Order Tracker"]
         end
 
-        subgraph AdminComponents [Staff & Admin Components]
-            OrderBoard[Kanban Order Board]
-            MenuCRUD[Dish Form Modal & Table]
-            AnalyticsCard[Revenue & Stats Cards]
+        subgraph AdminComponents ["Staff & Admin Components"]
+            OrderBoard["Kanban Order Board"]
+            MenuCRUD["Dish Form Modal & Table"]
+            AnalyticsCard["Revenue & Stats Cards"]
         end
     end
 
-    subgraph Server [Backend: Express.js REST API]
+    subgraph Server ["Backend: Express.js REST API"]
         direction TB
-        ServerEntry[server.js - Middleware: CORS, JSON]
-        AuthMW[JWT Verification Middleware]
+        ServerEntry["server.js (CORS, JSON Setup)"]
+        AuthMW["JWT Verification Middleware"]
 
-        subgraph Routers [API Routers]
-            AuthRouter[/api/auth]
-            MenuRouter[/api/menu]
-            OrderRouter[/api/orders]
-            StatsRouter[/api/stats]
+        subgraph Routers ["API Routers"]
+            AuthRouter["Route: /api/auth"]
+            MenuRouter["Route: /api/menu"]
+            OrderRouter["Route: /api/orders"]
+            StatsRouter["Route: /api/stats"]
         end
 
-        subgraph Controllers [Business Logic]
-            AuthController[Auth Controller]
-            MenuController[Menu Controller]
-            OrderController[Order Controller]
-            StatsController[Analytics Controller]
+        subgraph Controllers ["Business Logic"]
+            AuthController["Auth Controller"]
+            MenuController["Menu Controller"]
+            OrderController["Order Controller"]
+            StatsController["Analytics Controller"]
         end
 
-        DBAdapter[Database Service / better-sqlite3]
+        DBAdapter["Database Service (better-sqlite3)"]
     end
 
-    subgraph Storage [Database Engine]
-        SQLiteFile[(restaurant.db)]
+    subgraph Storage ["Database Engine"]
+        SQLiteFile[("restaurant.db")]
     end
 
     CustomerApp --> CustomerComponents
     KitchenApp --> AdminComponents
     AdminApp --> AdminComponents
 
-    CustomerComponents -->|Fetch API / JSON| Routers
-    AdminComponents -->|Fetch API / Bearer Token| Routers
+    CustomerComponents --> Routers
+    AdminComponents --> Routers
 
     Routers --> AuthMW
     AuthMW --> Controllers
